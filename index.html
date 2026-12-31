@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0b0b18">
+    <meta name="format-detection" content="telephone=no">
+    <title>生日快乐 🎂</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            min-height: 100dvh;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+            "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+            color: #fff;
+            background: radial-gradient(circle at 50% 0%, #3b1f5e 0%, #1b1b3a 55%, #0b0b18 100%);
+            background-attachment: fixed;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .audio-panel {
+            position: fixed;
+            top: 12px; right: 12px;
+            top: calc(12px + env(safe-area-inset-top));
+            right: calc(12px + env(safe-area-inset-right));
+            z-index: 300;
+            display: flex; align-items: center; gap: 10px;
+            padding: 6px 14px 6px 6px;
+            border-radius: 999px;
+            border: 1.5px solid rgba(255, 255, 255, .22);
+            background: rgba(255, 255, 255, .10);
+            -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .25);
+        }
+        .audio-btn {
+            width: 40px; height: 40px;
+            display: flex; align-items: center; justify-content: center;
+            padding: 0; border: 0; border-radius: 50%;
+            background: rgba(255, 255, 255, .14);
+            color: #fff; font-size: 20px; line-height: 1;
+            cursor: pointer;
+            -webkit-appearance: none; appearance: none;
+            transition: transform .15s ease, background .2s ease;
+        }
+        .audio-btn:active { transform: scale(.9); }
+        .audio-btn.off { background: rgba(255, 255, 255, .06); opacity: .6; }
+
+        .volume {
+            -webkit-appearance: none; appearance: none;
+            width: 88px; height: 4px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .25);
+            outline: none; cursor: pointer;
+        }
+        .volume::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px; height: 16px; border-radius: 50%;
+            background: #ff8fc7;
+            box-shadow: 0 0 10px rgba(255, 143, 199, .85);
+            cursor: pointer;
+        }
+        .volume::-moz-range-thumb {
+            width: 16px; height: 16px; border: 0; border-radius: 50%;
+            background: #ff8fc7;
+            box-shadow: 0 0 10px rgba(255, 143, 199, .85);
+            cursor: pointer;
+        }
+
+        #lock {
+            position: fixed; inset: 0; z-index: 100;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: 14px; padding: 24px;
+            background: radial-gradient(circle at 50% 0%, #3b1f5e 0%, #1b1b3a 55%, #0b0b18 100%);
+            transition: opacity .6s ease, visibility .6s ease;
+        }
+        #lock.out { opacity: 0; visibility: hidden; pointer-events: none; }
+
+        .lock-icon {
+            font-size: 56px; line-height: 1;
+            animation: floatY 3s ease-in-out infinite;
+            filter: drop-shadow(0 0 18px rgba(255, 143, 199, .5));
+        }
+        .lock-title {
+            margin: 6px 0 0;
+            font-size: clamp(19px, 5.5vw, 26px);
+            font-weight: 700; letter-spacing: 2px;
+            color: #f3ecff; text-align: center;
+        }
+        .lock-sub {
+            margin: 0 0 10px;
+            font-size: 13px; letter-spacing: 1px; color: #9b8fb8;
+        }
+        .field { display: flex; gap: 10px; width: 100%; max-width: 360px; }
+
+        #pwd {
+            flex: 1; min-width: 0; height: 50px; padding: 0 16px;
+            border-radius: 14px;
+            border: 1.5px solid rgba(255, 255, 255, .18);
+            background: rgba(255, 255, 255, .07);
+            color: #fff; font-size: 16px; outline: none;
+            transition: border-color .25s ease, background .25s ease;
+        }
+        #pwd::placeholder { color: rgba(255, 255, 255, .32); }
+        #pwd:focus { border-color: #ff8fc7; background: rgba(255, 255, 255, .12); }
+
+        #enter {
+            height: 50px; padding: 0 24px;
+            border: 0; border-radius: 14px;
+            background: linear-gradient(135deg, #ff6ea9, #c86dd7);
+            color: #fff; font-size: 16px; font-weight: 600; letter-spacing: 1px;
+            cursor: pointer; white-space: nowrap;
+            box-shadow: 0 8px 24px rgba(200, 109, 215, .38);
+            transition: transform .15s ease, filter .15s ease;
+        }
+        #enter:active { transform: scale(.96); filter: brightness(1.08); }
+
+        .tip {
+            margin: 0; min-height: 20px; font-size: 14px;
+            color: #ff8fa3; opacity: 0; transition: opacity .3s ease;
+        }
+        .tip.show { opacity: 1; }
+
+        #fw {
+            position: fixed; inset: 0;
+            width: 100%; height: 100%;
+            display: block; z-index: 1; pointer-events: none;
+        }
+        #stars {
+            position: fixed; inset: 0; z-index: 0;
+            overflow: hidden; pointer-events: none;
+        }
+        .star {
+            position: absolute; display: block; border-radius: 50%;
+            background: #fff; opacity: .5;
+            animation: twinkle 3s ease-in-out infinite;
+            will-change: opacity, transform;
+        }
+        #balloons {
+            position: fixed; inset: 0; z-index: 2;
+            overflow: hidden; pointer-events: none;
+        }
+        .balloon {
+            position: absolute; bottom: -120px;
+            animation-name: rise;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+            will-change: transform, opacity;
+        }
+
+        .wrap {
+            position: relative; z-index: 3;
+            min-height: 100vh; min-height: 100dvh;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            text-align: center;
+            padding: calc(90px + env(safe-area-inset-top)) 20px calc(48px + env(safe-area-inset-bottom));
+        }
+
+        .title {
+            margin: 0 0 10px;
+            font-size: clamp(36px, 11vw, 76px);
+            font-weight: 800; letter-spacing: .08em; text-indent: .08em;
+            background: linear-gradient(135deg, #ffd86b 0%, #ff8fc7 45%, #a78bfa 100%);
+            -webkit-background-clip: text; background-clip: text;
+            color: transparent; -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 22px rgba(255, 143, 199, .45));
+            animation: popIn .9s cubic-bezier(.2, .85, .3, 1.15) both;
+        }
+        .sub {
+            margin: 0;
+            font-size: clamp(13px, 3.6vw, 16px);
+            letter-spacing: 3px; color: #c7b8e8;
+            animation: popIn .9s cubic-bezier(.2, .85, .3, 1.15) .15s both;
+        }
+        .cake {
+            font-size: clamp(64px, 20vw, 120px);
+            line-height: 1; margin: 14px 0 18px;
+            animation: floatY 3.5s ease-in-out infinite, fadeIn .8s ease .3s both;
+        }
+        .msg {
+            margin: 0 0 30px; max-width: 560px; min-height: 5.4em;
+            font-size: clamp(15px, 4.2vw, 19px);
+            line-height: 1.9; letter-spacing: .5px;
+            color: #ece5ff; white-space: pre-line;
+            text-shadow: 0 2px 14px rgba(0, 0, 0, .45);
+        }
+        .msg::after {
+            content: '|'; color: #ff8fc7;
+            animation: blink 1s steps(1) infinite;
+        }
+        .msg.done::after { display: none; }
+
+        .actions {
+            display: flex; gap: 14px; flex-wrap: wrap; justify-content: center;
+            animation: popIn .8s cubic-bezier(.2, .85, .3, 1.15) .6s both;
+        }
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center;
+            gap: 8px;
+            padding: 13px 32px; border-radius: 999px;
+            border: 1.5px solid rgba(255, 255, 255, .22);
+            background: rgba(255, 255, 255, .08);
+            -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+            color: #fff; font-size: 15px; letter-spacing: 1px;
+            cursor: pointer; text-decoration: none;
+            -webkit-appearance: none; appearance: none;
+            transition: transform .15s ease, background .2s ease, box-shadow .2s ease;
+        }
+        .btn:active { transform: scale(.95); }
+        .btn.primary {
+            border-color: transparent;
+            background: linear-gradient(135deg, #ff6ea9, #c86dd7);
+            box-shadow: 0 8px 24px rgba(200, 109, 215, .38);
+        }
+
+        @keyframes popIn {
+            0%   { opacity: 0; transform: translateY(24px) scale(.9); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes floatY {
+            0%, 100% { transform: translateY(0); }
+            50%      { transform: translateY(-14px); }
+        }
+        @keyframes twinkle {
+            0%, 100% { opacity: .15; transform: scale(.8); }
+            50%      { opacity: .95; transform: scale(1.25); }
+        }
+        @keyframes blink {
+            0%, 50%   { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+        @keyframes rise {
+            0%   { transform: translate3d(0, 0, 0) rotate(-6deg); opacity: 0; }
+            8%   { opacity: .9; }
+            92%  { opacity: .9; }
+            100% { transform: translate3d(0, -118vh, 0) rotate(8deg); opacity: 0; }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%      { transform: translateX(-9px); }
+            40%      { transform: translateX(9px); }
+            60%      { transform: translateX(-6px); }
+            80%      { transform: translateX(6px); }
+        }
+        #lock.shake { animation: shake .4s ease; }
+    </style>
+</head>
+<body>
+
+<div class="audio-panel" id="audioPanel">
+    <button id="musicBtn" class="audio-btn" type="button"
+            aria-label="音乐开关" aria-pressed="false" title="音乐开关">
+        <span id="musicIcon">🔇</span>
+    </button>
+    <input id="volume" class="volume" type="range" min="0" max="100" step="1"
+           value="70" aria-label="音量">
+</div>
+
+<div id="lock">
+    <div class="lock-icon">🔒</div>
+    <h1 class="lock-title">今天是特别的日子</h1>
+    <p class="lock-sub">输入密码，解锁惊喜</p>
+    <div class="field">
+        <input id="pwd" type="text" placeholder="请输入密码" maxlength="20"
+               autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button id="enter" type="button">进入</button>
+    </div>
+    <p id="tip" class="tip"></p>
+</div>
+
+<div id="stage"></div>
+
+<template id="tpl">
+    <canvas id="fw"></canvas>
+    <div id="stars"></div>
+    <div id="balloons"></div>
+    <div class="wrap">
+        <h1 class="title">生日快乐</h1>
+        <p class="sub">沐沐</p>
+        <div class="cake">🎂</div>
+        <p class="msg" id="msg"></p>
+        <div class="actions">
+            <a class="btn primary" id="nextBtn" href="gift.html">拆开礼物 🎁</a>
+        </div>
+    </div>
+</template>
+
+<audio id="bgm" src="music.mp3" loop preload="auto"></audio>
+
+<script>
+    (function () {
+        'use strict';
+
+        /* ==================== 配置区 ==================== */
+        var PASSWORD  = '沐沐';
+        var MESSAGE   = '愿你所有的愿望都能实现\n所有的快乐都围着你转\n新的一岁，继续加油吧！🎉';
+        var NEXT_PAGE = 'gift.html';
+        var DEFAULT_VOLUME = 0.7;
+        /* ================================================ */
+
+        var lock   = document.getElementById('lock');
+        var pwd    = document.getElementById('pwd');
+        var enter  = document.getElementById('enter');
+        var tip    = document.getElementById('tip');
+        var stage  = document.getElementById('stage');
+        var tpl    = document.getElementById('tpl');
+        var bgm    = document.getElementById('bgm');
+        var audioPanel = document.getElementById('audioPanel');
+        var musicBtn  = document.getElementById('musicBtn');
+        var musicIcon = document.getElementById('musicIcon');
+        var volume    = document.getElementById('volume');
+
+        var unlocked = false;
+        var mainInited = false;
+        var lastVol  = DEFAULT_VOLUME;
+
+        /* ---------------- 解锁状态（只用 sessionStorage） ----------------
+           同一标签页内 index ↔ gift 来回切换保持解锁；
+           关闭标签页 / 重新打开网址后 sessionStorage 清空 → 必须重新输入密码。
+        -------------------------------------------------------------------- */
+        var UNLOCK_KEY = 'bday_unlocked';
+
+        function isUnlocked() {
+            try { return sessionStorage.getItem(UNLOCK_KEY) === '1'; } catch (e) { return false; }
+        }
+
+        function setUnlocked() {
+            try { sessionStorage.setItem(UNLOCK_KEY, '1'); } catch (e) {}
+        }
+
+        /* ---------------- 音效 ---------------- */
+        var audioCtx = null;
+        var noiseBuf = null;
+
+        function getAudioCtx() {
+            if (!audioCtx) {
+                var AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return null;
+                try { audioCtx = new AC(); } catch (e) { return null; }
+            }
+            if (audioCtx.state === 'suspended') {
+                try { audioCtx.resume(); } catch (e) {}
+            }
+            return audioCtx;
+        }
+
+        function getNoiseBuf(ctx) {
+            if (noiseBuf) return noiseBuf;
+            var len = Math.floor(ctx.sampleRate * 1.2);
+            var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+            var d = buf.getChannelData(0);
+            for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+            noiseBuf = buf;
+            return buf;
+        }
+
+        function playFirework() {
+            var ctx = getAudioCtx();
+            if (!ctx) return;
+            var t = ctx.currentTime;
+
+            var src = ctx.createBufferSource();
+            src.buffer = getNoiseBuf(ctx);
+            var filter = ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(1600, t);
+            filter.frequency.exponentialRampToValueAtTime(260, t + 0.55);
+            var gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.exponentialRampToValueAtTime(0.3, t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+            src.start(t);
+            src.stop(t + 0.85);
+
+            var osc = ctx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(170, t);
+            osc.frequency.exponentialRampToValueAtTime(42, t + 0.35);
+            var g2 = ctx.createGain();
+            g2.gain.setValueAtTime(0.0001, t);
+            g2.gain.exponentialRampToValueAtTime(0.45, t + 0.015);
+            g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+            osc.connect(g2);
+            g2.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.5);
+        }
+
+        /* ---------------- 音乐 / 音量 ---------------- */
+        if (bgm) bgm.volume = DEFAULT_VOLUME;
+        if (volume) volume.value = Math.round(DEFAULT_VOLUME * 100);
+
+        function playMusic() {
+            if (!bgm || !bgm.paused) return;
+            var p = bgm.play();
+            if (p && typeof p.catch === 'function') p.catch(function () {});
+        }
+
+        function syncMusicUI() {
+            if (!bgm || !musicBtn || !musicIcon) return;
+            var audible = !bgm.paused && bgm.volume > 0.001;
+            musicIcon.textContent = audible ? '🔊' : '🔇';
+            musicBtn.classList.toggle('off', !audible);
+            musicBtn.setAttribute('aria-pressed', audible ? 'true' : 'false');
+        }
+
+        function removeFirstInteract() {
+            document.removeEventListener('pointerdown', firstInteract);
+            document.removeEventListener('touchstart', firstInteract);
+            document.removeEventListener('keydown', firstInteract);
+            document.removeEventListener('click', firstInteract);
+        }
+
+        function firstInteract(e) {
+            if (e && e.target && e.target.closest && e.target.closest('#audioPanel')) return;
+            playMusic();
+            removeFirstInteract();
+        }
+
+        document.addEventListener('pointerdown', firstInteract, { passive: true });
+        document.addEventListener('touchstart', firstInteract, { passive: true });
+        document.addEventListener('keydown', firstInteract);
+        document.addEventListener('click', firstInteract);
+
+        playMusic();
+
+        if (musicBtn) {
+            musicBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                removeFirstInteract();
+                if (!bgm) return;
+                if (bgm.paused || bgm.volume <= 0.001) {
+                    if (bgm.volume <= 0.001) {
+                        bgm.volume = lastVol > 0.01 ? lastVol : DEFAULT_VOLUME;
+                        if (volume) volume.value = Math.round(bgm.volume * 100);
+                    }
+                    playMusic();
+                } else {
+                    lastVol = bgm.volume;
+                    bgm.pause();
+                }
+                syncMusicUI();
+            });
+        }
+
+        if (volume) {
+            volume.addEventListener('input', function () {
+                if (!bgm) return;
+                var v = Math.max(0, Math.min(1, Number(volume.value) / 100));
+                bgm.volume = v;
+                if (v > 0.001) lastVol = v;
+                syncMusicUI();
+            });
+        }
+
+        if (bgm) {
+            bgm.addEventListener('play', syncMusicUI);
+            bgm.addEventListener('pause', syncMusicUI);
+            bgm.addEventListener('volumechange', syncMusicUI);
+            bgm.addEventListener('error', function () {
+                if (audioPanel) audioPanel.style.display = 'none';
+            });
+        }
+        syncMusicUI();
+
+        /* ---------------- 密码校验 ---------------- */
+        function showTip(msg) {
+            if (!tip) return;
+            tip.textContent = msg;
+            tip.classList.add('show');
+        }
+        function shake() {
+            if (!lock) return;
+            lock.classList.remove('shake');
+            void lock.offsetWidth;
+            lock.classList.add('shake');
+        }
+
+        function submit() {
+            if (!pwd) return;
+            var value = pwd.value.trim();
+            if (value === PASSWORD) {
+                unlock();
+            } else {
+                pwd.value = '';
+                showTip(value ? '密码不对哦，再想想～' : '要先输入密码呀～');
+                shake();
+            }
+        }
+
+        if (enter) enter.addEventListener('click', submit);
+        if (pwd) {
+            pwd.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' || e.keyCode === 13) {
+                    e.preventDefault();
+                    submit();
+                }
+            });
+        }
+
+        /* ---------------- 解锁 / 直接进入 ---------------- */
+        function initMain() {
+            if (mainInited) return;
+            mainInited = true;
+            stage.appendChild(tpl.content.cloneNode(true));
+            initScene();
+            playMusic();
+        }
+
+        function unlock() {
+            if (unlocked) return;
+            unlocked = true;
+            setUnlocked();
+            if (tip) tip.classList.remove('show');
+            if (lock) {
+                lock.classList.add('out');
+                setTimeout(function () {
+                    if (lock.parentNode) lock.parentNode.removeChild(lock);
+                }, 700);
+            }
+            initMain();
+        }
+
+        if (isUnlocked()) {
+            unlocked = true;
+            if (lock) lock.remove();
+            initMain();
+        }
+
+        /* ---------------- 场景初始化 ---------------- */
+        function initScene() {
+            buildStars();
+            buildBalloons();
+            startTypewriter();
+            startFireworks();
+
+            var nextBtn = document.getElementById('nextBtn');
+            if (nextBtn) nextBtn.href = NEXT_PAGE;
+        }
+
+        function buildStars() {
+            var box = document.getElementById('stars');
+            if (!box) return;
+            var count = window.innerWidth < 600 ? 60 : 110;
+            var frag = document.createDocumentFragment();
+            for (var i = 0; i < count; i++) {
+                var s = document.createElement('i');
+                s.className = 'star';
+                var size = (Math.random() * 2 + 1).toFixed(1);
+                s.style.left = (Math.random() * 100).toFixed(2) + '%';
+                s.style.top  = (Math.random() * 100).toFixed(2) + '%';
+                s.style.width  = size + 'px';
+                s.style.height = size + 'px';
+                s.style.animationDelay    = (Math.random() * 3).toFixed(2) + 's';
+                s.style.animationDuration = (2 + Math.random() * 3).toFixed(2) + 's';
+                frag.appendChild(s);
+            }
+            box.appendChild(frag);
+        }
+
+        function buildBalloons() {
+            var box = document.getElementById('balloons');
+            if (!box) return;
+            var icons = ['🎈', '🎈', '🎈', '🎁', '🎊', '🌟'];
+            var count = window.innerWidth < 600 ? 5 : 8;
+            for (var i = 0; i < count; i++) {
+                var b = document.createElement('span');
+                b.className = 'balloon';
+                b.textContent = icons[i % icons.length];
+                b.style.left = (Math.random() * 92 + 2).toFixed(1) + '%';
+                b.style.fontSize = (26 + Math.random() * 20).toFixed(0) + 'px';
+                b.style.animationDuration = (12 + Math.random() * 12).toFixed(1) + 's';
+                b.style.animationDelay = (-Math.random() * 20).toFixed(1) + 's';
+                box.appendChild(b);
+            }
+        }
+
+        function startTypewriter() {
+            var el = document.getElementById('msg');
+            if (!el) return;
+            var chars = Array.from(MESSAGE);
+            var i = 0;
+            (function tick() {
+                if (i >= chars.length) {
+                    el.classList.add('done');
+                    return;
+                }
+                var ch = chars[i++];
+                el.textContent += ch;
+                var delay = 55;
+                if (ch === '\n') delay = 280;
+                else if ('，。！？、…'.indexOf(ch) !== -1) delay = 200;
+                setTimeout(tick, delay);
+            })();
+        }
+
+        function startFireworks() {
+            var canvas = document.getElementById('fw');
+            if (!canvas) return;
+            var ctx = canvas.getContext('2d');
+            var dpr = Math.min(window.devicePixelRatio || 1, 2);
+            var W = 0, H = 0;
+            var particles = [];
+            var MAX = 700;
+
+            function resize() {
+                W = canvas.clientWidth;
+                H = canvas.clientHeight;
+                canvas.width  = Math.max(1, Math.floor(W * dpr));
+                canvas.height = Math.max(1, Math.floor(H * dpr));
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            resize();
+            window.addEventListener('resize', resize);
+            window.addEventListener('orientationchange', function () { setTimeout(resize, 300); });
+
+            function burst(x, y) {
+                if (particles.length > MAX) return;
+                var hue = Math.random() * 360;
+                var count = 36 + Math.floor(Math.random() * 26);
+                for (var i = 0; i < count; i++) {
+                    var angle = Math.random() * Math.PI * 2;
+                    var speed = Math.random() * 4.5 + 1.2;
+                    particles.push({
+                        x: x, y: y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        life: 1,
+                        decay: 0.008 + Math.random() * 0.014,
+                        hue: hue + Math.random() * 50 - 25,
+                        size: Math.random() * 1.8 + 0.8
+                    });
+                }
+            }
+
+            function frame() {
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.fillStyle = 'rgba(0,0,0,0.16)';
+                ctx.fillRect(0, 0, W, H);
+                ctx.globalCompositeOperation = 'lighter';
+                for (var i = particles.length - 1; i >= 0; i--) {
+                    var p = particles[i];
+                    p.x += p.vx; p.y += p.vy;
+                    p.vy += 0.028;
+                    p.vx *= 0.985; p.vy *= 0.985;
+                    p.life -= p.decay;
+                    if (p.life <= 0 || p.y > H + 40) { particles.splice(i, 1); continue; }
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size * p.life + 0.3, 0, Math.PI * 2);
+                    ctx.fillStyle = 'hsla(' + p.hue + ',100%,' + (55 + p.life * 25) + '%,' + p.life + ')';
+                    ctx.fill();
+                }
+                requestAnimationFrame(frame);
+            }
+            requestAnimationFrame(frame);
+
+            (function auto() {
+                burst(W * (0.15 + Math.random() * 0.7), H * (0.10 + Math.random() * 0.45));
+                setTimeout(auto, 900 + Math.random() * 1500);
+            })();
+
+            document.addEventListener('pointerdown', function (e) {
+                if (e.target && e.target.closest && e.target.closest('#audioPanel')) return;
+                burst(e.clientX, e.clientY);
+                playFirework();
+            });
+        }
+    })();
+</script>
+</body>
+</html>
